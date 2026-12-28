@@ -15,7 +15,7 @@ import mimo_audio_tokenizer
 import torch
 import torch.distributed as dist
 import torchaudio
-from torch.utils.data import DataLoader, Dataset, DistributedSampler
+from torch.utils.data import DataLoader, Dataset
 from tqdm import tqdm
 from torch.nn.utils.rnn import pad_sequence
 
@@ -204,7 +204,9 @@ def main():
     model.eval().bfloat16().cuda()
     dataset = MiMoAudioTokenizerDataset(args.data_list, args.task, model.config)
 
-    sampler = DistributedSampler(dataset, num_replicas=world_size, rank=rank)
+    # Inference has no per-step synchronization. Padding to equal shard lengths
+    # would make different ranks write the same sample's output files.
+    sampler = range(rank, len(dataset), world_size)
     dataloader = DataLoader(dataset,
                             batch_size=args.batch_size,
                             num_workers=args.num_workers,
