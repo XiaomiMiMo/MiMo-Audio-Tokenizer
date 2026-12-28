@@ -211,7 +211,7 @@ def main():
                             pin_memory=True,
                             sampler=sampler,
                             shuffle=False,
-                            prefetch_factor=args.prefetch,
+                            prefetch_factor=args.prefetch if args.num_workers else None,
                             collate_fn=collate_fn)
     total_steps = len(dataset)
 
@@ -225,8 +225,8 @@ def main():
                             leave=True,
                             dynamic_ncols=True)
 
-    cpu_counts = os.cpu_count()
-    executor = ThreadPoolExecutor(max_workers=min(args.batch_size, cpu_counts // 8))
+    cpu_counts = os.cpu_count() or 1
+    executor = ThreadPoolExecutor(max_workers=min(args.batch_size, max(1, cpu_counts // 8)))
     pending_futures = []
     dataloader_iter = iter(dataloader)
     succeed_duration = 0.01  # avoid division by zero
