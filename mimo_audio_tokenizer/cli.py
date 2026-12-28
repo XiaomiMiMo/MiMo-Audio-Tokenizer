@@ -56,9 +56,8 @@ def save_file_async(reconstructed_wav, quantized_tokens, info, timing_stats, sam
                 json.dump(for_save, f, ensure_ascii=False, indent=4)
         return duration
     except Exception as e:
-        timestamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S,%f')[:-3]
-        tqdm.write(f"[{timestamp}] - [ERROR] - Error saving audio {info.get('key', 'unknown')}: {e}")
-        return 0.0
+        # Both consumers count a normally completed future as a successful save.
+        raise RuntimeError(f"Error saving audio {info.get('key', 'unknown')}: {e}") from e
 
 
 class MiMoAudioTokenizerDataset(Dataset):
